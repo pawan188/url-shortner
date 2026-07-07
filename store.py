@@ -1,32 +1,59 @@
 """
-In-memory URL store.
-Maps short code → { original_url, created_at, clicks }
-
-To persist data, swap this dict out for a database (SQLite, PostgreSQL, Redis, etc.)
+SQLite-backed URL store.
+The database file (urls.db) is created automatically on first run.
 """
 
+import sqlite3
+import os
 from datetime import datetime, timezone
 from typing import Optional
 
-_store: dict[str, dict] = {}
+DB_PATH = os.getenv("DB_PATH", "urls.db")
+
+
+def _connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db() -> None:
+    """Create the urls table if it doesn't exist. Call once at startup."""
+    with _connect() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS urls (
+                code        TEXT PRIMARY KEY,
+                original_url TEXT NOT NULL,
+                created_at  TEXT NOT NULL,
+                clicks      INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        conn.commit()
 
 
 def save(code: str, original_url: str) -> None:
-    _store[code] = {
-        "original_url": original_url,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "clicks": 0,
-    }
+    created_at = datetime.now(timezone.utc).isoformat()
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO urls (code, original_url, created_at, clicks) VALUES (?, ?, ?, 0)",
+            (code, original_url, created_at),
+        )
+        conn.commit()
 
 
 def find(code: str) -> Optional[dict]:
-    return _store.get(code)
+    with _connect() as conn:
+        row = conn.execute("SELECT * FROM urls WHERE code = ?", (code,)).fetchone()
+    return dict(row) if row else None
 
 
 def increment_clicks(code: str) -> None:
-    if code in _store:
-        _store[code]["clicks"] += 1
+    with _connect() as conn:
+        conn.execute("UPDATE urls SET clicks = clicks + 1 WHERE code = ?", (code,))
+        conn.commit()
 
 
 def all_entries() -> list[dict]:
-    return [{"code": code, **data} for code, data in _store.items()]
+    with _connect() as conn:
+        rows = conn.execute("SELECT * FROM urls ORDER BY created_at DESC").fetchall()
+    return [dict(row) for row in rows]

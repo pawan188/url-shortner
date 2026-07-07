@@ -10,6 +10,10 @@ import os
 
 app = FastAPI(title="URL Shortener", version="1.0.0")
 
+@app.on_event("startup")
+def startup():
+    store.init_db()
+
 # ── Static files (CSS, JS) ────────────────────────────────────────────────────
 app.mount("/static", StaticFiles(directory="static"), name="static")
 

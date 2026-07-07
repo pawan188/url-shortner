@@ -47,7 +47,12 @@ cd url-shortener
 ### 2. Create and activate a virtual environment
 ```bash
 python -m venv .venv
-venv\Scripts\activate
+
+# macOS / Linux
+source .venv/bin/activate
+
+# Windows
+.venv\Scripts\activate
 ```
 
 ### 3. Install dependencies
@@ -82,9 +87,23 @@ Interactive docs available at [http://localhost:8000/docs](http://localhost:8000
 
 ---
 
+## Deploying to Render (free tier)
+
+1. Push your code to GitHub.
+2. Go to [render.com](https://render.com) → **New → Web Service** → connect your repo.
+3. Set the following:
+   - **Build command:** `pip install -r requirements.txt`
+   - **Start command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+   - **Environment variable:** `BASE_URL` → your Render URL (e.g. `https://snip-abc123.onrender.com`)
+4. Click **Deploy**.
+
+> **Note:** The in-memory store resets on every deploy/restart. For persistent storage, swap `store.py` for a database (SQLite with `aiosqlite`, PostgreSQL via `asyncpg`, or Redis).
+
+---
+
 ## Tech stack
 
 - [FastAPI](https://fastapi.tiangolo.com/) — Python web framework
 - [Uvicorn](https://www.uvicorn.org/) — ASGI server
 - [nanoid](https://github.com/puyuan/py-nanoid) — short unique ID generation
-- Vanilla HTML, CSS, JavaScript
+- Vanilla HTML, CSS, JavaScript — no frontend framework
