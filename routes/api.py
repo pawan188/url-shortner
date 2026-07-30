@@ -1,3 +1,5 @@
+import code
+
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, HttpUrl
@@ -16,6 +18,8 @@ class ShortenRequest(BaseModel):
 def shorten_url(body: ShortenRequest, request: Request):
     original_url = str(body.url)
     code = generate(size=7)
+    while store.find(code):          # if code already exists, try again
+        code = generate(size=7)
     store.save(code, original_url)
 
     base_url = os.getenv("BASE_URL", str(request.base_url).rstrip("/"))
